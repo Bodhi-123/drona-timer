@@ -7,7 +7,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="manifest.json" />
-  <title>Drona Athletics Pro Timer</title>
+  <title>Drona Athletics Pro v3.0</title>
+  <!-- PeerJS for 2-Mobile Wireless Camera Gate Sync -->
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -18,30 +20,31 @@
       --red: #ef4444;
       --blue: #3b82f6;
       --gold: #facc15;
+      --purple: #8b5cf6;
       --text: #f8fafc;
       --muted: #94a3b8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: var(--bg); color: var(--text); padding: 12px 12px 75px 12px; max-width: 540px; margin: 0 auto; user-select: none; }
+    body { background: var(--bg); color: var(--text); padding: 10px 12px 80px 12px; max-width: 540px; margin: 0 auto; user-select: none; }
 
-    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
     .brand { font-size: 16px; font-weight: 800; color: var(--primary); letter-spacing: 0.5px; }
-    .sub-brand { font-size: 11px; color: var(--muted); }
-    .mode-pill { background: var(--card); border: 1px solid var(--border); padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; color: #38bdf8; cursor: pointer; }
+    .sub-brand { font-size: 10px; color: var(--muted); }
+    .pill { background: var(--card); border: 1px solid var(--border); padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; color: #38bdf8; cursor: pointer; }
 
     .view-section { display: none; }
     .view-section.active { display: block; }
 
-    .setup-grid { display: grid; grid-template-columns: 0.9fr 1fr 1.4fr; gap: 8px; margin-bottom: 12px; }
-    select, input { width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 10px 8px; border-radius: 8px; font-size: 13px; font-weight: 600; outline: none; }
+    .setup-grid { display: grid; grid-template-columns: 0.9fr 1fr 1.4fr; gap: 6px; margin-bottom: 10px; }
+    select, input { width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 9px 8px; border-radius: 8px; font-size: 13px; font-weight: 600; outline: none; }
 
-    .timer-box { background: linear-gradient(145deg, #1e293b, #0f172a); border: 2px solid var(--border); border-radius: 16px; padding: 16px 12px; text-align: center; margin-bottom: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
-    .status-text { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #38bdf8; min-height: 18px; margin-bottom: 2px; }
-    .time-display { font-size: 54px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1.1; color: #fff; }
-    .event-label { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .timer-box { background: linear-gradient(145deg, #1e293b, #0f172a); border: 2px solid var(--border); border-radius: 16px; padding: 14px 10px; text-align: center; margin-bottom: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+    .status-text { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #38bdf8; min-height: 16px; margin-bottom: 2px; }
+    .time-display { font-size: 52px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1.1; color: #fff; }
+    .speed-strip { display: flex; justify-content: center; gap: 12px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--gold); }
 
-    .controls { display: grid; grid-template-columns: 1.4fr 1fr 0.8fr; gap: 8px; margin-bottom: 12px; }
-    button { border: none; border-radius: 12px; font-weight: 800; font-size: 13px; padding: 13px 8px; cursor: pointer; transition: transform 0.08s; color: white; }
+    .controls { display: grid; grid-template-columns: 1.3fr 1fr 0.8fr; gap: 8px; margin-bottom: 10px; }
+    button { border: none; border-radius: 12px; font-weight: 800; font-size: 13px; padding: 12px 8px; cursor: pointer; transition: transform 0.08s; color: white; }
     button:active { transform: scale(0.96); }
     button:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -49,40 +52,47 @@
     .btn-start { background: var(--green); }
     .btn-stop { background: var(--red); }
     .btn-reset { background: #334155; }
+    .btn-blue { background: var(--blue); }
+    .btn-purple { background: var(--purple); }
     .btn-whatsapp { background: #16a34a; width: 100%; margin-top: 8px; }
-    .btn-csv { background: #2563eb; width: 100%; margin-top: 8px; }
 
-    .finish-btn { width: 100%; padding: 20px; font-size: 19px; background: var(--blue); border-radius: 14px; margin-bottom: 12px; box-shadow: 0 4px 15px rgba(59,130,246,0.4); }
-    .finish-btn.lap-mode { background: #8b5cf6; box-shadow: 0 4px 15px rgba(139,92,246,0.4); }
-    .finish-btn.done { background: #334155; color: var(--muted); box-shadow: none; }
+    .finish-btn { width: 100%; padding: 18px; font-size: 18px; background: var(--blue); border-radius: 14px; margin-bottom: 10px; }
+    .finish-btn.lap-mode { background: var(--purple); }
+    .finish-btn.done { background: #334155; color: var(--muted); }
 
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px; margin-bottom: 10px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
 
-    .lane-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    /* Camera Vision Box */
+    .cam-wrapper { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #000; border: 2px solid var(--border); margin-bottom: 10px; aspect-ratio: 16/10; }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .gate-line { position: absolute; top: 0; bottom: 0; width: 4px; transform: translateX(-50%); pointer-events: none; transition: box-shadow 0.1s; }
+    .gate-a { left: 22%; background: #10b981; box-shadow: 0 0 12px #10b981; }
+    .gate-b { left: 78%; background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+    .gate-single { left: 50%; background: #facc15; box-shadow: 0 0 14px #facc15; }
+    .gate-label { position: absolute; top: 6px; background: rgba(0,0,0,0.75); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .metric-box { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px; text-align: center; }
+    .metric-val { font-size: 18px; font-weight: 900; color: #38bdf8; font-variant-numeric: tabular-nums; }
+    .metric-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 700; }
+
+    .lane-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); }
     .lane-row:last-child { border-bottom: none; }
-    .pos-badge { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; }
+    .pos-badge { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px; }
     .p1 { background: #facc15; color: #000; }
     .p2 { background: #cbd5e1; color: #000; }
     .p3 { background: #d97706; color: #fff; }
     .p4 { background: #334155; color: #fff; }
 
-    .lane-time { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
-    .lane-gap { font-size: 11px; color: #f87171; display: block; text-align: right; }
+    .lane-time { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; display: block; }
+    .lane-sub { font-size: 10px; color: #38bdf8; display: block; text-align: right; font-weight: 700; }
     .pb-tag { background: var(--gold); color: #000; font-size: 10px; font-weight: 900; padding: 2px 5px; border-radius: 4px; margin-left: 4px; }
 
-    .form-row { display: grid; grid-template-columns: 1.5fr 0.9fr 1.1fr; gap: 8px; margin-bottom: 8px; }
-    .athlete-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
-    .del-btn { background: transparent; color: #ef4444; padding: 4px 8px; font-size: 14px; }
-
-    .history-item { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
-    .history-title { font-size: 13px; font-weight: 800; color: var(--primary); margin-bottom: 4px; display: flex; justify-content: space-between; }
-    .history-line { font-size: 12px; color: var(--text); padding: 2px 0; }
-
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 540px; margin: 0 auto; background: #1e293b; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 6px 0; z-index: 100; }
-    .nav-btn { background: transparent; color: var(--muted); font-size: 11px; padding: 6px; border-radius: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 540px; margin: 0 auto; background: #1e293b; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 0; z-index: 100; }
+    .nav-btn { background: transparent; color: var(--muted); font-size: 10px; padding: 5px 2px; border-radius: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .nav-btn.active { color: var(--primary); }
-    .nav-icon { font-size: 18px; }
+    .nav-icon { font-size: 17px; }
   </style>
 </head>
 <body>
@@ -90,12 +100,12 @@
   <header>
     <div>
       <div class="brand">DRONA ATHLETICS</div>
-      <div class="sub-brand">Track & Field Pro Timer</div>
+      <div class="sub-brand">Timer • Speed • Optical Camera Gate</div>
     </div>
-    <div class="mode-pill" id="modeToggle" onclick="toggleTimerMode()">MODE: 4-LANE FINISH</div>
+    <div class="pill" id="modeToggle" onclick="toggleTimerMode()">4-LANE MODE</div>
   </header>
 
-  <!-- TAB 1: STOPWATCH -->
+  <!-- ==================== TAB 1: STOPWATCH & SPEED ==================== -->
   <div id="tab-timer" class="view-section active">
     <div class="setup-grid">
       <select id="genderSelect" onchange="onCategoryChange()">
@@ -105,52 +115,43 @@
         <option value="Women">Women</option>
         <option value="Mixed">Mixed</option>
       </select>
-
       <select id="ageSelect" onchange="onCategoryChange()">
-        <option value="U6">U6</option>
-        <option value="U8">U8</option>
-        <option value="U10">U10</option>
-        <option value="U12">U12</option>
-        <option value="U14" selected>U14</option>
-        <option value="U16">U16</option>
-        <option value="U18">U18</option>
-        <option value="U20">U20</option>
-        <option value="U23">U23</option>
-        <option value="Senior">Senior</option>
-        <option value="Masters 35+">Masters 35+</option>
+        <option value="U6">U6</option><option value="U8">U8</option><option value="U10">U10</option>
+        <option value="U12">U12</option><option value="U14" selected>U14</option><option value="U16">U16</option>
+        <option value="U18">U18</option><option value="U20">U20</option><option value="U23">U23</option>
+        <option value="Senior">Senior</option><option value="Masters 35+">Masters 35+</option>
       </select>
-
       <select id="eventSelect" onchange="onCategoryChange()">
         <optgroup label="Sprints">
-          <option value="30m">30m Sprint</option>
-          <option value="50m">50m Sprint</option>
-          <option value="60m">60m Sprint</option>
-          <option value="80m">80m Sprint</option>
-          <option value="100m" selected>100m Sprint</option>
-          <option value="200m">200m Sprint</option>
-          <option value="400m">400m Sprint</option>
+          <option value="30m" data-m="30">30m Sprint</option>
+          <option value="50m" data-m="50">50m Sprint</option>
+          <option value="60m" data-m="60">60m Sprint</option>
+          <option value="80m" data-m="80">80m Sprint</option>
+          <option value="100m" data-m="100" selected>100m Sprint</option>
+          <option value="200m" data-m="200">200m Sprint</option>
+          <option value="400m" data-m="400">400m Sprint</option>
         </optgroup>
         <optgroup label="Hurdles">
-          <option value="60mH">60m Hurdles</option>
-          <option value="80mH">80m Hurdles</option>
-          <option value="100mH">100m Hurdles</option>
-          <option value="110mH">110m Hurdles</option>
-          <option value="400mH">400m Hurdles</option>
+          <option value="60mH" data-m="60">60m Hurdles</option>
+          <option value="80mH" data-m="80">80m Hurdles</option>
+          <option value="100mH" data-m="100">100m Hurdles</option>
+          <option value="110mH" data-m="110">110m Hurdles</option>
+          <option value="400mH" data-m="400">400m Hurdles</option>
         </optgroup>
         <optgroup label="Middle & Long Distance">
-          <option value="600m">600m Run</option>
-          <option value="800m">800m Run</option>
-          <option value="1000m">1000m Run</option>
-          <option value="1500m">1500m Run</option>
-          <option value="3000m">3000m Run</option>
-          <option value="5000m">5000m Run</option>
-          <option value="10000m">10000m Run</option>
+          <option value="600m" data-m="600">600m Run</option>
+          <option value="800m" data-m="800">800m Run</option>
+          <option value="1000m" data-m="1000">1000m Run</option>
+          <option value="1500m" data-m="1500">1500m Run</option>
+          <option value="3000m" data-m="3000">3000m Run</option>
+          <option value="5000m" data-m="5000">5000m Run</option>
+          <option value="10000m" data-m="10000">10000m Run</option>
         </optgroup>
         <optgroup label="Relays & Road">
-          <option value="4x100m">4x100m Relay</option>
-          <option value="4x400m">4x400m Relay</option>
-          <option value="XC 3km">Cross Country 3km</option>
-          <option value="XC 5km">Cross Country 5km</option>
+          <option value="4x100m" data-m="400">4x100m Relay</option>
+          <option value="4x400m" data-m="1600">4x400m Relay</option>
+          <option value="XC 3km" data-m="3000">Cross Country 3km</option>
+          <option value="XC 5km" data-m="5000">Cross Country 5km</option>
         </optgroup>
       </select>
     </div>
@@ -158,115 +159,192 @@
     <div class="timer-box">
       <div class="status-text" id="statusText">READY ON TRACK</div>
       <div class="time-display" id="display">00:00.00</div>
-      <div class="event-label" id="eventLabel">U14 Boys • 100m Sprint</div>
+      <div class="speed-strip" id="liveSpeedStrip">Speed & Pace auto-calculated on finish</div>
     </div>
 
     <div class="controls">
       <button class="btn-gun" id="gunBtn" onclick="startGunSequence()">🔫 GUN START</button>
       <button class="btn-start" id="startStopBtn" onclick="toggleDirectStart()">▶ START</button>
-      <button class="btn-reset" id="resetBtn" onclick="resetTimer()">↺ RESET</button>
+      <button class="btn-reset" onclick="resetTimer()">↺ RESET</button>
     </div>
 
-    <button class="finish-btn" id="finishBtn" onclick="recordTap()" disabled>
-      TAP FINISH (1st PLACE)
-    </button>
+    <button class="finish-btn" id="finishBtn" onclick="recordTap()" disabled>TAP FINISH (1st PLACE)</button>
 
     <div class="card">
       <div class="card-header">
-        <span id="resultsHeaderTitle">HEAT FINISH RESULTS (MAX 4)</span>
+        <span id="resultsHeaderTitle">HEAT RESULTS & SPEED (MAX 4)</span>
         <span id="countBadge">0 / 4</span>
       </div>
       <div id="resultsList">
-        <div style="text-align:center; color:var(--muted); font-size:12px; padding:12px 0;">
-          Start race & tap FINISH as runners cross line
-        </div>
+        <div style="text-align:center; color:var(--muted); font-size:12px; padding:10px 0;">Start race & tap FINISH as runners cross line</div>
       </div>
-      <button class="btn-start" id="saveHeatBtn" style="width:100%; margin-top:10px; display:none;" onclick="saveCurrentHeat()">
+      <button class="btn-start" id="saveHeatBtn" style="width:100%; margin-top:8px; display:none;" onclick="saveCurrentHeat()">
         💾 SAVE HEAT & CHECK PERSONAL BEST (PB)
       </button>
     </div>
   </div>
 
-  <!-- TAB 2: ATHLETES -->
+  <!-- ==================== TAB 2: CAMERA SPEED & ACCELERATION ==================== -->
+  <div id="tab-camera" class="view-section">
+    <div class="card">
+      <div class="card-header">
+        <span>OPTICAL CAMERA LASER GATE</span>
+        <span id="syncStatusBadge" style="color:#facc15;">STANDALONE (1 PHONE)</span>
+      </div>
+
+      <!-- Mode Selector: 1 Mobile vs 2 Mobile -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+        <button id="btnCam1Mode" class="btn-blue" onclick="setCamMode('1PHONE')">📱 1-Mobile (2 Lines)</button>
+        <button id="btnCam2Mode" class="btn-reset" onclick="setCamMode('2PHONE')">📱↔📱 2-Mobile Sync</button>
+      </div>
+
+      <!-- 2-Mobile Pairing Panel (Hidden in 1-Mobile Mode) -->
+      <div id="twoPhonePanel" style="display:none; background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+          <button id="roleStartBtn" class="btn-start" onclick="initPeerRole('START')">1. START GATE (0m)</button>
+          <button id="roleFinishBtn" class="btn-reset" onclick="initPeerRole('FINISH')">2. FINISH GATE</button>
+        </div>
+        <div id="peerHostBox" style="display:none; text-align:center; font-size:12px;">
+          Share this Room Code with Finish Phone:<br/>
+          <strong id="myRoomCode" style="font-size:24px; color:var(--gold); letter-spacing:3px;">----</strong>
+        </div>
+        <div id="peerJoinBox" style="display:none; grid-template-columns:1.3fr 1fr; gap:6px;">
+          <input type="number" id="joinCodeInput" placeholder="Enter 4-digit Code" />
+          <button class="btn-blue" onclick="connectToStartGate()">🔗 CONNECT</button>
+        </div>
+      </div>
+
+      <!-- Distance & Sensitivity Calibration -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+        <div>
+          <label style="font-size:10px; color:var(--muted); font-weight:700;">GATE DISTANCE (METERS)</label>
+          <input type="number" id="camDistance" value="10" min="1" max="1000" />
+        </div>
+        <div>
+          <label style="font-size:10px; color:var(--muted); font-weight:700;">MOTION SENSITIVITY</label>
+          <select id="camSensitivity">
+            <option value="45">High (Outdoor Sun)</option>
+            <option value="30" selected>Medium (Standard)</option>
+            <option value="18">Low (Windy / Shadows)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Live Camera Feed + Virtual Laser Overlay -->
+      <div class="cam-wrapper">
+        <video id="camVideo" autoplay playsinline muted></video>
+        <div id="lineA" class="gate-line gate-a"><span class="gate-label" style="left:6px;">START (0m)</span></div>
+        <div id="lineB" class="gate-line gate-b"><span class="gate-label" style="right:6px;">FINISH</span></div>
+        <div id="lineSingle" class="gate-line gate-single" style="display:none;"><span class="gate-label" style="left:6px;">OPTICAL GATE</span></div>
+      </div>
+      <canvas id="procCanvas" width="160" height="100" style="display:none;"></canvas>
+
+      <div style="display:grid; grid-template-columns:1.2fr 1fr 0.8fr; gap:6px; margin-bottom:10px;">
+        <button class="btn-start" id="camStartBtn" onclick="startCameraGate()">📷 OPEN CAMERA</button>
+        <button class="btn-gun" id="armGateBtn" onclick="armCameraGate()" disabled>🎯 ARM GATE</button>
+        <button class="btn-reset" onclick="resetCameraGate()">↺ RESET</button>
+      </div>
+
+      <div id="camStatusMsg" style="text-align:center; font-size:12px; font-weight:800; color:#38bdf8; margin-bottom:8px;">
+        Keep phone steady on tripod & tap OPEN CAMERA
+      </div>
+
+      <!-- Live Speed & Acceleration Output -->
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-val" id="camTimeVal">0.00s</div>
+          <div class="metric-lbl">SPLIT TIME</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val" id="camSpeedVal" style="color:var(--gold);">0.0 km/h</div>
+          <div class="metric-lbl" id="camMsVal">0.00 m/s</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val" id="camAccelVal" style="color:var(--green);">0.00 m/s²</div>
+          <div class="metric-lbl">ACCELERATION</div>
+        </div>
+      </div>
+
+      <!-- Save Camera Run to Player -->
+      <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:6px;">
+        <select id="camAthleteSelect"><option value="">-- Select Athlete --</option></select>
+        <button class="btn-purple" onclick="saveCameraRun()">💾 SAVE SPEED</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 3: ATHLETES ==================== -->
   <div id="tab-athletes" class="view-section">
     <div class="card">
       <div class="card-header"><span>ADD DRONA ACADEMY ATHLETE</span></div>
-      <div class="form-row">
+      <div style="display:grid; grid-template-columns:1.5fr 0.9fr 1.1fr; gap:6px; margin-bottom:8px;">
         <input type="text" id="athName" placeholder="Player Full Name" />
         <select id="athGender">
-          <option value="Boys">Boy</option>
-          <option value="Girls">Girl</option>
-          <option value="Men">Man</option>
-          <option value="Women">Woman</option>
+          <option value="Boys">Boy</option><option value="Girls">Girl</option>
+          <option value="Men">Man</option><option value="Women">Woman</option>
         </select>
-        <input type="number" id="athBirthYear" placeholder="Birth Year (e.g. 2013)" min="1960" max="2023" />
+        <input type="number" id="athBirthYear" placeholder="Birth Year (2013)" min="1960" max="2023" />
       </div>
       <button class="btn-start" style="width:100%;" onclick="addAthlete()">+ ADD ATHLETE</button>
     </div>
-
     <div class="card">
-      <div class="card-header">
-        <span>REGISTERED ATHLETES</span>
-        <span id="athCount">0</span>
-      </div>
+      <div class="card-header"><span>REGISTERED ATHLETES</span><span id="athCount">0</span></div>
       <div id="athletesList"></div>
     </div>
   </div>
 
-  <!-- TAB 3: SAVED RESULTS & EXPORT -->
+  <!-- ==================== TAB 4: RESULTS & EXPORT ==================== -->
   <div id="tab-results" class="view-section">
     <div class="card">
       <div class="card-header">
-        <span>SAVED RACE RECORDS</span>
-        <button class="del-btn" onclick="clearAllHistory()">Clear All</button>
+        <span>SAVED TRACK & SPEED RECORDS</span>
+        <button style="background:transparent; color:#ef4444; padding:2px;" onclick="clearAllHistory()">Clear</button>
       </div>
       <div id="historyList"></div>
-      <button class="btn-csv" onclick="exportCSV()">📥 DOWNLOAD EXCEL (.CSV)</button>
+      <button class="btn-blue" style="width:100%; margin-top:8px;" onclick="exportCSV()">📥 DOWNLOAD EXCEL (.CSV)</button>
     </div>
   </div>
 
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
-    <button class="nav-btn active" onclick="switchTab('timer', this)">
-      <span class="nav-icon">⏱️</span><span>Stopwatch</span>
-    </button>
-    <button class="nav-btn" onclick="switchTab('athletes', this)">
-      <span class="nav-icon">🏃</span><span>Athletes</span>
-    </button>
-    <button class="nav-btn" onclick="switchTab('results', this)">
-      <span class="nav-icon">🏆</span><span>Results</span>
-    </button>
+    <button class="nav-btn active" onclick="switchTab('timer', this)"><span class="nav-icon">⏱️</span><span>Timer</span></button>
+    <button class="nav-btn" onclick="switchTab('camera', this)"><span class="nav-icon">📸</span><span>Cam Speed</span></button>
+    <button class="nav-btn" onclick="switchTab('athletes', this)"><span class="nav-icon">🏃</span><span>Athletes</span></button>
+    <button class="nav-btn" onclick="switchTab('results', this)"><span class="nav-icon">🏆</span><span>Results</span></button>
   </nav>
 
   <script>
-    // Register Service Worker for Offline PWA
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
-
-    let timerMode = 'FINISH'; // 'FINISH' (4-lane) or 'LAP' (Distance splits)
-    let startTime = 0, elapsedTime = 0, timerInterval = null;
-    let isRunning = false, isGunCounting = false, gunTimeouts = [];
-    let taps = []; // { ms, athleteId }
-    let audioCtx = null, wakeLock = null;
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
     let athletes = JSON.parse(localStorage.getItem('drona_athletes') || '[]');
     let historyRecords = JSON.parse(localStorage.getItem('drona_history') || '[]');
+    let audioCtx = null, wakeLock = null;
+
+    // --- SPEED & PACE MATH HELPERS ---
+    function calcSpeedMetrics(meters, ms) {
+      if (ms <= 0 || meters <= 0) return { kmh: '0.0', mps: '0.00', pace: '--:--', accel: '0.00' };
+      const sec = ms / 1000;
+      const mps = meters / sec;
+      const kmh = mps * 3.6;
+      const paceSecPerKm = 1000 / mps;
+      const pMin = Math.floor(paceSecPerKm / 60);
+      const pSec = Math.floor(paceSecPerKm % 60);
+      // Acceleration from standing start: a = 2d / t^2
+      const accel = (2 * meters) / (sec * sec);
+      return {
+        kmh: kmh.toFixed(1),
+        mps: mps.toFixed(2),
+        pace: `${String(pMin).padStart(2,'0')}:${String(pSec).padStart(2,'0')}/km`,
+        accel: accel.toFixed(2)
+      };
+    }
 
     function calculateAgeGroup(birthYear) {
-      const currentYear = new Date().getFullYear();
-      const age = currentYear - parseInt(birthYear, 10);
-      if (age < 6) return 'U6';
-      if (age < 8) return 'U8';
-      if (age < 10) return 'U10';
-      if (age < 12) return 'U12';
-      if (age < 14) return 'U14';
-      if (age < 16) return 'U16';
-      if (age < 18) return 'U18';
-      if (age < 20) return 'U20';
-      if (age < 23) return 'U23';
-      if (age >= 35) return 'Masters 35+';
-      return 'Senior';
+      const age = new Date().getFullYear() - parseInt(birthYear, 10);
+      if (age < 6) return 'U6'; if (age < 8) return 'U8'; if (age < 10) return 'U10';
+      if (age < 12) return 'U12'; if (age < 14) return 'U14'; if (age < 16) return 'U16';
+      if (age < 18) return 'U18'; if (age < 20) return 'U20'; if (age < 23) return 'U23';
+      return age >= 35 ? 'Masters 35+' : 'Senior';
     }
 
     function switchTab(tab, btn) {
@@ -276,360 +354,66 @@
       btn.classList.add('active');
       if (tab === 'athletes') renderAthletes();
       if (tab === 'results') renderHistory();
+      if (tab === 'camera') populateCamAthletes();
+    }
+
+    // ==================== TAB 1: STOPWATCH ENGINE ====================
+    let timerMode = 'FINISH', startTime = 0, elapsedTime = 0, timerInterval = null;
+    let isRunning = false, isGunCounting = false, gunTimeouts = [], taps = [];
+
+    function getSelectedDistance() {
+      const sel = document.getElementById('eventSelect');
+      return parseFloat(sel.options[sel.selectedIndex].getAttribute('data-m') || '100');
     }
 
     function toggleTimerMode() {
-      if (isRunning) return alert('Stop or reset timer before switching mode.');
+      if (isRunning) return alert('Stop timer first');
       timerMode = timerMode === 'FINISH' ? 'LAP' : 'FINISH';
-      document.getElementById('modeToggle').innerText = timerMode === 'FINISH' ? 'MODE: 4-LANE FINISH' : 'MODE: LAP SPLITS';
+      document.getElementById('modeToggle').innerText = timerMode === 'FINISH' ? '4-LANE MODE' : 'LAP SPLIT MODE';
       resetTimer();
     }
 
-    function onCategoryChange() {
-      const g = document.getElementById('genderSelect').value;
-      const a = document.getElementById('ageSelect').value;
-      const e = document.getElementById('eventSelect').value;
-      document.getElementById('eventLabel').innerText = `${a} ${g} • ${e}`;
-      renderTaps();
-    }
+    function onCategoryChange() { renderTaps(); }
 
     function formatTime(ms) {
-      const totalSeconds = Math.floor(ms / 1000);
-      const minutes = Math.floor(totalSeconds / 60);
-      const seconds = totalSeconds % 60;
-      const centiseconds = Math.floor((ms % 1000) / 10);
-      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(centiseconds).padStart(2, '0')}`;
+      const totalSec = Math.floor(ms / 1000);
+      const min = Math.floor(totalSec / 60);
+      const sec = totalSec % 60;
+      const cs = Math.floor((ms % 1000) / 10);
+      return `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${String(cs).padStart(2,'0')}`;
+    }
+
+    function playBeep(freq = 880, dur = 0.15) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.6, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
     }
 
     function playGunshot() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
-      const bufferSize = audioCtx.sampleRate * 0.4;
-      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.06));
-      const noise = audioCtx.createBufferSource();
-      noise.buffer = buffer;
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1200, audioCtx.currentTime);
-      filter.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.35);
-      const gain = audioCtx.createGain();
-      gain.gain.setValueAtTime(1.5, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.38);
-      noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-      noise.start();
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.4, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.06));
+      const src = audioCtx.createBufferSource(); src.buffer = buf;
+      const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 1000;
+      src.connect(filter); filter.connect(audioCtx.destination); src.start();
     }
 
     function speakCommand(text) {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
-        const msg = new SpeechSynthesisUtterance(text);
-        msg.rate = 0.95;
+        const msg = new SpeechSynthesisUtterance(text); msg.rate = 0.95;
         window.speechSynthesis.speak(msg);
       }
     }
 
     function startGunSequence() {
       if (isRunning || isGunCounting) return;
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
       isGunCounting = true;
-      document.getElementById('gunBtn').disabled = true;
-      document.getElementById('startStopBtn').disabled = true;
-      document.getElementById('statusText').style.color = '#facc15';
-      document.getElementById('statusText').innerText = 'ON YOUR MARKS...';
-      speakCommand('On your marks');
-
-      gunTimeouts.push(setTimeout(() => {
-        document.getElementById('statusText').style.color = '#fb923c';
-        document.getElementById('statusText').innerText = 'SET...';
-        speakCommand('Set');
-      }, 2200));
-
-      gunTimeouts.push(setTimeout(() => {
-        playGunshot();
-        isGunCounting = false;
-        startTimer();
-      }, 3600 + Math.floor(Math.random() * 500)));
-    }
-
-    async function startTimer() {
-      if (isRunning) return;
-      isRunning = true;
-      startTime = Date.now() - elapsedTime;
-      try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
-
-      document.getElementById('statusText').style.color = '#10b981';
-      document.getElementById('statusText').innerText = 'RACE IN PROGRESS';
-      document.getElementById('gunBtn').disabled = true;
-      const sBtn = document.getElementById('startStopBtn');
-      sBtn.disabled = false; sBtn.className = 'btn-stop'; sBtn.innerText = '⏸ STOP';
-
-      updateTapButton();
-      timerInterval = setInterval(() => {
-        elapsedTime = Date.now() - startTime;
-        document.getElementById('display').innerText = formatTime(elapsedTime);
-      }, 15);
-    }
-
-    function toggleDirectStart() {
-      isRunning ? stopTimer() : startTimer();
-    }
-
-    function stopTimer() {
-      isRunning = false;
-      clearInterval(timerInterval);
-      document.getElementById('statusText').style.color = '#ef4444';
-      document.getElementById('statusText').innerText = 'RACE STOPPED';
-      const sBtn = document.getElementById('startStopBtn');
-      sBtn.className = 'btn-start'; sBtn.innerText = '▶ RESUME';
-      document.getElementById('finishBtn').disabled = true;
-      if (taps.length > 0) document.getElementById('saveHeatBtn').style.display = 'block';
-    }
-
-    function resetTimer() {
-      gunTimeouts.forEach(t => clearTimeout(t));
-      gunTimeouts = []; isGunCounting = false; isRunning = false;
-      clearInterval(timerInterval);
-      elapsedTime = 0; taps = [];
-      document.getElementById('display').innerText = '00:00.00';
-      document.getElementById('statusText').style.color = '#38bdf8';
-      document.getElementById('statusText').innerText = 'READY ON TRACK';
-      document.getElementById('gunBtn').disabled = false;
-      document.getElementById('saveHeatBtn').style.display = 'none';
-
-      const sBtn = document.getElementById('startStopBtn');
-      sBtn.disabled = false; sBtn.className = 'btn-start'; sBtn.innerText = '▶ START';
-
-      document.getElementById('resultsHeaderTitle').innerText = timerMode === 'FINISH' ? 'HEAT FINISH RESULTS (MAX 4)' : 'LAP SPLIT TIMES';
-      updateTapButton();
-      renderTaps();
-    }
-
-    function updateTapButton() {
-      const fBtn = document.getElementById('finishBtn');
-      if (timerMode === 'LAP') {
-        fBtn.className = 'finish-btn lap-mode';
-        fBtn.disabled = !isRunning;
-        fBtn.innerText = `⏱️ RECORD LAP ${taps.length + 1}`;
-        return;
-      }
-      const labels = ['1st PLACE', '2nd PLACE', '3rd PLACE', '4th PLACE'];
-      if (taps.length < 4 && isRunning) {
-        fBtn.disabled = false;
-        fBtn.className = 'finish-btn';
-        fBtn.innerText = `TAP FINISH (${labels[taps.length]})`;
-      } else {
-        fBtn.disabled = true;
-        fBtn.className = 'finish-btn done';
-        fBtn.innerText = taps.length >= 4 ? 'ALL 4 LANES RECORDED' : 'TAP FINISH (1st PLACE)';
-      }
-    }
-
-    function recordTap() {
-      if (!isRunning) return;
-      if (timerMode === 'FINISH' && taps.length >= 4) return;
-      const currentMs = Date.now() - startTime;
-      taps.push({ ms: currentMs, athleteId: '' });
-      renderTaps();
-      updateTapButton();
-      if (timerMode === 'FINISH' && taps.length === 4) {
-        stopTimer();
-        document.getElementById('statusText').innerText = 'HEAT COMPLETED';
-      }
-    }
-
-    function getFilteredAthletes() {
-      const g = document.getElementById('genderSelect').value;
-      const a = document.getElementById('ageSelect').value;
-      const matched = athletes.filter(p => (g === 'Mixed' || p.gender === g) && p.ageGroup === a);
-      return matched.length > 0 ? matched : athletes;
-    }
-
-    function assignAthlete(idx, val) {
-      taps[idx].athleteId = val;
-    }
-
-    function renderTaps() {
-      const list = document.getElementById('resultsList');
-      document.getElementById('countBadge').innerText = timerMode === 'FINISH' ? `${taps.length} / 4` : `${taps.length} Laps`;
-      if (taps.length === 0) {
-        list.innerHTML = '<div style="text-align:center; color:var(--muted); font-size:12px; padding:12px 0;">Start race & tap button to record</div>';
-        return;
-      }
-
-      const eligible = getFilteredAthletes();
-      const optionsHtml = `<option value="">-- Select Athlete --</option>` +
-        eligible.map(p => `<option value="${p.id}">${p.name} (${p.ageGroup})</option>`).join('');
-
-      list.innerHTML = taps.map((t, idx) => {
-        if (timerMode === 'LAP') {
-          const prevMs = idx === 0 ? 0 : taps[idx - 1].ms;
-          const lapSplit = t.ms - prevMs;
-          return `
-            <div class="lane-row">
-              <span class="pos-badge p4">L${idx + 1}</span>
-              <span style="font-size:13px; font-weight:700;">Lap ${idx + 1} Split: ${formatTime(lapSplit)}</span>
-              <div><span class="lane-time">${formatTime(t.ms)}</span></div>
-            </div>`;
-        }
-        const diff = ((t.ms - taps[0].ms) / 1000).toFixed(2);
-        const gapText = idx === 0 ? 'WINNER' : `+${diff}s`;
-        return `
-          <div class="lane-row">
-            <span class="pos-badge p${idx + 1}">${idx + 1}</span>
-            <select onchange="assignAthlete(${idx}, this.value)">${optionsHtml.replace(`value="${t.athleteId}"`, `value="${t.athleteId}" selected`)}</select>
-            <div>
-              <span class="lane-time">${formatTime(t.ms)}</span>
-              <span class="lane-gap" style="color:${idx === 0 ? '#10b981' : '#f87171'}">${gapText}</span>
-            </div>
-          </div>`;
-      }).join('');
-    }
-
-    function checkPersonalBest(athleteId, eventName, ms) {
-      if (!athleteId) return false;
-      let prevBest = Infinity;
-      historyRecords.forEach(h => {
-        if (h.event === eventName) {
-          h.results.forEach(r => {
-            if (r.athleteId === athleteId && r.ms < prevBest) prevBest = r.ms;
-          });
-        }
-      });
-      return ms < prevBest;
-    }
-
-    function saveCurrentHeat() {
-      const gender = document.getElementById('genderSelect').value;
-      const age = document.getElementById('ageSelect').value;
-      const eventName = document.getElementById('eventSelect').value;
-
-      const results = taps.map((t, idx) => {
-        const ath = athletes.find(a => a.id === t.athleteId);
-        const isPB = timerMode === 'FINISH' ? checkPersonalBest(t.athleteId, eventName, t.ms) : false;
-        return {
-          pos: idx + 1,
-          athleteId: t.athleteId,
-          athleteName: ath ? ath.name : (timerMode === 'FINISH' ? `Runner ${idx + 1}` : `Lap ${idx + 1}`),
-          ms: t.ms,
-          timeStr: formatTime(t.ms),
-          isPB
-        };
-      });
-
-      historyRecords.unshift({
-        id: Date.now().toString(),
-        date: new Date().toLocaleDateString('en-IN'),
-        category: `${age} ${gender}`,
-        event: eventName,
-        mode: timerMode,
-        results
-      });
-
-      localStorage.setItem('drona_history', JSON.stringify(historyRecords));
-      document.getElementById('saveHeatBtn').style.display = 'none';
-      alert('Heat saved! Check Results tab to share on WhatsApp.');
-    }
-
-    function addAthlete() {
-      const name = document.getElementById('athName').value.trim();
-      const gender = document.getElementById('athGender').value;
-      const birthYear = document.getElementById('athBirthYear').value.trim();
-      if (!name || !birthYear) return alert('Enter Player Name and Birth Year');
-      athletes.push({
-        id: Date.now().toString(),
-        name,
-        gender,
-        birthYear,
-        ageGroup: calculateAgeGroup(birthYear)
-      });
-      localStorage.setItem('drona_athletes', JSON.stringify(athletes));
-      document.getElementById('athName').value = '';
-      document.getElementById('athBirthYear').value = '';
-      renderAthletes();
-    }
-
-    function deleteAthlete(id) {
-      athletes = athletes.filter(a => a.id !== id);
-      localStorage.setItem('drona_athletes', JSON.stringify(athletes));
-      renderAthletes();
-    }
-
-    function renderAthletes() {
-      document.getElementById('athCount').innerText = athletes.length;
-      const list = document.getElementById('athletesList');
-      if (athletes.length === 0) {
-        list.innerHTML = '<div style="color:var(--muted); font-size:12px;">No athletes added yet.</div>';
-        return;
-      }
-      list.innerHTML = athletes.map(a => `
-        <div class="athlete-item">
-          <div>
-            <strong>${a.name}</strong>
-            <div style="font-size:11px; color:var(--muted);">${a.gender} • Born ${a.birthYear} • <span style="color:#38bdf8; font-weight:700;">${a.ageGroup}</span></div>
-          </div>
-          <button class="del-btn" onclick="deleteAthlete('${a.id}')">✕</button>
-        </div>`).join('');
-    }
-
-    function shareWhatsApp(recordId) {
-      const rec = historyRecords.find(r => r.id === recordId);
-      if (!rec) return;
-      let msg = `🏃‍♂️ *DRONA ATHLETIC ACADEMY* 🏃‍♀️\n📅 Date: ${rec.date}\n🏅 Event: *${rec.category} - ${rec.event}*\n\n`;
-      rec.results.forEach(r => {
-        const medal = r.pos === 1 ? '🥇' : r.pos === 2 ? '🥈' : r.pos === 3 ? '🥉' : '4️⃣';
-        const prefix = rec.mode === 'LAP' ? `Lap ${r.pos}` : medal;
-        const pb = r.isPB ? ' 🔥(NEW PB!)' : '';
-        msg += `${prefix} *${r.athleteName}* — \`${r.timeStr}\`${pb}\n`;
-      });
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    function renderHistory() {
-      const list = document.getElementById('historyList');
-      if (historyRecords.length === 0) {
-        list.innerHTML = '<div style="color:var(--muted); font-size:12px;">No saved races yet.</div>';
-        return;
-      }
-      list.innerHTML = historyRecords.map(rec => `
-        <div class="history-item">
-          <div class="history-title">
-            <span>${rec.category} • ${rec.event}</span>
-            <span style="color:var(--muted); font-size:11px;">${rec.date}</span>
-          </div>
-          ${rec.results.map(r => `
-            <div class="history-line">
-              ${r.pos}. <strong>${r.athleteName}</strong> — ${r.timeStr} ${r.isPB ? '<span class="pb-tag">NEW PB!</span>' : ''}
-            </div>`).join('')}
-          <button class="btn-whatsapp" onclick="shareWhatsApp('${rec.id}')">📲 SHARE ON WHATSAPP</button>
-        </div>`).join('');
-    }
-
-    function exportCSV() {
-      if (historyRecords.length === 0) return alert('No records to export.');
-      let csv = 'Date,Category,Event,Position,Athlete,Time,Personal_Best\n';
-      historyRecords.forEach(rec => {
-        rec.results.forEach(r => {
-          csv += `"${rec.date}","${rec.category}","${rec.event}",${r.pos},"${r.athleteName}","${r.timeStr}",${r.isPB ? 'YES' : 'NO'}\n`;
-        });
-      });
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Drona_Athletics_Results_${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
-    }
-
-    function clearAllHistory() {
-      if (confirm('Delete all saved race records?')) {
-        historyRecords = [];
-        localStorage.removeItem('drona_history');
-        renderHistory();
-      }
-    }
-  </script>
-</body>
-</html>
